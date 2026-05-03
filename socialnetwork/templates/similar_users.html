@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+
+{% block title %}Users Similar to You{% endblock %}
+
+{% block body %}
+    <h1>Users Similar to You</h1>
+    <table>
+        <tr>
+            <th>Username</th>
+            <th>Similarity</th>
+        </tr>
+        {% for user in similar_users%}
+        <tr>
+            <td>{{ user.username }}</td>
+            <td>{{ user.similarity|floatformat:3 }}</td>
+        </tr>
+        {% empty %}
+        <tr>
+            <td colspan="2">No similar users found.</td>
+        </tr>
+        {% endfor %}
+    </table>
+{% endblock %}

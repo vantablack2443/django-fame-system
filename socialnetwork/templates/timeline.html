@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+
+{% load static %}
+{% load highlight %}
+
+{% block title %}Timeline{% endblock %}
+
+{% block body %}
+
+<!--  Community Mode Toggle -->
+<div class="d-flex justify-content-end my-3 mx-5">
+    <form method="post" action="{% url 'socialnetwork:toggle_community_mode' %}">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-outline-primary">
+            {% if community_mode %}Switch to Standard Mode{% else %}Switch to Community Mode{% endif %}
+        </button>
+    </form>
+</div>
+
+<!--  Current Communities -->
+<div class="container mb-4">
+    <h5>Your Communities</h5>
+    <ul class="list-group">
+        {% for community in user.communities.all %}
+            <li class="list-group-item d-flex justify-content-between align-items-center">
+                {{ community.label }}
+                <form method="post" action="{% url 'socialnetwork:leave_community' %}">
+                    {% csrf_token %}
+                    <input type="hidden" name="community_id" value="{{ community.id }}">
+                    <button class="btn btn-sm btn-outline-danger">Leave</button>
+                </form>
+            </li>
+        {% empty %}
+            <li class="list-group-item text-muted">You are not a member of any communities.</li>
+        {% endfor %}
+    </ul>
+</div>
+
+<!--  Eligible Communities -->
+<div class="container mb-4">
+    <h5>Communities You May Join</h5>
+    <ul class="list-group">
+        {% for community in eligible_communities %}
+            <li class="list-group-item d-flex justify-content-between align-items-center">
+                {{ community.label }}
+                <form method="post" action="{% url 'socialnetwork:join_community' %}">
+                    {% csrf_token %}
+                    <input type="hidden" name="community_id" value="{{ community.id }}">
+                    <button class="btn btn-sm btn-outline-success">Join</button>
+                </form>
+            </li>
+        {% empty %}
+            <li class="list-group-item text-muted">No eligible communities available.</li>
+        {% endfor %}
+    </ul>
+</div>
+
+<!--  Search Form -->
+<div class="container mb-4">
+    <form action="{% url 'socialnetwork:timeline' %}" method="get" class="input-group">
+        <input type="text" class="form-control" name="search" placeholder="Search posts..." value="{{ searchkeyword }}">
+        <button type="submit" class="btn btn-outline-secondary">Search</button>
+    </form>
+</div>
+
+<!--  Create New Post -->
+<div class="container mb-5">
+    <form action="/sn/api/posts" method="post">
+        {% csrf_token %}
+        <div class="mb-2">
+            <textarea class="form-control" name="text" rows="4" placeholder="What's on your mind?"></textarea>
+        </div>
+        <button type="submit" class="btn btn-primary">Post</button>
+    </form>
+</div>
+
+<!--  Timeline Posts -->
+<div class="container">
+    <h4 class="mb-3">Timeline</h4>
+    {% for post in posts %}
+        <div class="card mb-4 shadow-sm {% if not post.published %}border-danger{% endif %}">
+            <div class="card-body">
+                <!--  Author Info -->
+                <div class="d-flex justify-content-between mb-2">
+                    <div>
+                        <b><a href="/fame/html/fame?userid={{ post.author.id }}">{{ post.author.name|highlight:searchkeyword }}</a></b>
+                        <span class="text-muted">({{ post.author.email|highlight:searchkeyword }})</span>
+                    </div>
+                    <small class="text-muted">{{ post.date_submitted }}</small>
+                </div>
+
+                <!--  Publication Status -->
+                {% if not post.published %}
+                    <span class="badge bg-danger">Not published (only visible to you)</span>
+                {% elif post.published and post.author.id == request.user.id %}
+                    <span class="badge bg-success">Published (visible to all)</span>
+                {% endif %}
+
+                <!--  Post Content -->
+                <p class="mt-3">{{ post.content|highlight:searchkeyword }}</p>
+
+                <!--  Expertise Area Ratings -->
+                <div class="d-flex flex-wrap gap-2">
+                    {% for key, value in post.expertise_area_and_truth_ratings.items %}
+                        {% if value.numeric_value < 0 %}
+                            <span class="badge bg-danger">{{ key }}: {{ value.name }}</span>
+                        {% elif value.numeric_value > 0 %}
+                            <span class="badge bg-success">{{ key }}: {{ value.name }}</span>
+                        {% else %}
+                            <span class="badge bg-secondary">{{ key }}: {{ value.name }}</span>
+                        {% endif %}
+                    {% endfor %}
+                </div>
+
+                <!--  Post Interactions -->
+                <div class="d-flex justify-content-start gap-4 mt-3 text-muted">
+                    <div><i class="fa-regular fa-comment"></i> {{ post.citations }}</div>
+                    <div><i class="fa-solid fa-retweet"></i> {{ post.replies }}</div>
+                    {% for key, value in post.user_ratings.items %}
+                        {% if key == "A" %}
+                            <div><i class="fa-solid fa-thumbs-up text-primary"></i> {{ value }}</div>
+                        {% elif key == "L" %}
+                            <div><i class="fa-solid fa-heart text-success"></i> {{ value }}</div>
+                        {% elif key == "D" %}
+                            <div><i class="fa-solid fa-thumbs-down text-danger"></i> {{ value }}</div>
+                        {% endif %}
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    {% endfor %}
+</div>
+
+{% endblock %}
